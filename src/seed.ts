@@ -1,12 +1,27 @@
 import { NestFactory } from '@nestjs/core';
 import { DataSource } from 'typeorm';
+import * as bcrypt from 'bcryptjs';
 import { AppModule } from './app.module.js';
 import { Album } from './albumes/entities/album.entity.js';
 import { Foto } from './fotos/entities/foto.entity.js';
 import { Etiqueta } from './fotos/entities/etiqueta.entity.js';
+import { Rol, Usuario } from './usuarios/entities/usuario.entity.js';
 
 const app = await NestFactory.createApplicationContext(AppModule);
 const ds = app.get(DataSource);
+
+await ds.getRepository(Usuario).upsert(
+  {
+    nombre: 'Admin',
+    email: 'admin@album.com',
+    password: await bcrypt.hash('Admin12345', 10),
+    rol: Rol.ADMIN,
+  },
+  ['email'],
+);
+const admin = await ds
+  .getRepository(Usuario)
+  .findOneByOrFail({ email: 'admin@album.com' });
 
 await ds.query(
   'TRUNCATE foto_etiquetas, fotos, etiquetas, albumes RESTART IDENTITY CASCADE',
@@ -30,6 +45,7 @@ for (let i = 1; i <= 20; i++) {
     ruta: `https://picsum.photos/id/${i * 10}/600/400`,
     album: azar(albumes),
     etiquetas: [...new Set([azar(etiquetas), azar(etiquetas)])],
+    usuario: admin,
   });
 }
 await app.close();

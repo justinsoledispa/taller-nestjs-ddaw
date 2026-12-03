@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { Foto } from './entities/foto.entity.js';
@@ -33,6 +37,7 @@ export class FotosService {
     const query = this.fotosRepo
       .createQueryBuilder('foto')
       .leftJoinAndSelect('foto.album', 'album')
+      .leftJoinAndSelect('foto.usuario', 'usuario')
       .leftJoinAndSelect('foto.etiquetas', 'etiqueta')
       .where('foto.calificacion BETWEEN :min AND :max', { min, max });
 
@@ -68,17 +73,23 @@ export class FotosService {
   async findOne(id: number): Promise<Foto> {
     const foto = await this.fotosRepo.findOne({
       where: { id },
-      relations: { album: true, etiquetas: true },
+      relations: { album: true, etiquetas: true, usuario: true },
     });
     if (!foto) throw new NotFoundException(`Foto ${id} no encontrada`);
     return foto;
   }
 
-  async create({ albumId, etiquetas, ...datos }: CreateFotoDto): Promise<Foto> {
+  async create(
+    { albumId, etiquetas, ...datos }: CreateFotoDto,
+    usuarioId?: number,
+  ): Promise<Foto> {
     const foto = this.fotosRepo.create({
       ...datos,
       album: albumId === undefined ? null : ({ id: albumId } as Foto['album']),
       etiquetas: await this.buscarOCrearEtiquetas(etiquetas),
+      ...(usuarioId === undefined
+        ? {}
+        : { usuario: { id: usuarioId } as Foto['usuario'] }),
     });
     const guardada = await this.fotosRepo.save(foto);
     return this.findOne(guardada.id);
@@ -87,12 +98,19 @@ export class FotosService {
   async update(
     id: number,
     { albumId, etiquetas, ...datos }: UpdateFotoDto,
+    usuarioId?: number,
   ): Promise<Foto> {
     const foto = await this.fotosRepo.findOne({
       where: { id },
-      relations: { album: true, etiquetas: true },
+      relations: { album: true, etiquetas: true, usuario: true },
     });
     if (!foto) throw new NotFoundException(`Foto ${id} no encontrada`);
+    if (
+      usuarioId !== undefined &&
+      (!foto.usuario || foto.usuario.id !== usuarioId)
+    ) {
+      throw new ForbiddenException('Solo el autor puede editar esta foto');
+    }
 
     Object.assign(foto, datos);
     if (albumId !== undefined) {

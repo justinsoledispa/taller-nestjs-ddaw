@@ -9,6 +9,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { Album } from '../../albumes/entities/album.entity.js';
+import { Usuario } from '../../usuarios/entities/usuario.entity.js';
 import { Etiqueta } from './etiqueta.entity.js';
 
 @Entity('fotos')
@@ -50,4 +51,10 @@ export class Foto {
     inverseJoinColumn: { name: 'etiqueta_id' },
   })
   etiquetas: Etiqueta[];
+
+  @ManyToOne(() => Usuario, (usuario) => usuario.fotos, {
+    onDelete: 'CASCADE',
+    nullable: true,
+  })
+  usuario: Usuario | null;
 }
