@@ -11,6 +11,7 @@ import {
   HttpStatus,
   Query,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
 import { Public, Roles, UsuarioActual } from '../auth/decorators.js';
 import { Rol } from '../usuarios/entities/usuario.entity.js';
@@ -20,6 +21,7 @@ import { QueryFotosDto } from './dto/query-fotos.dto.js';
 import { UpdateFotoDto } from './dto/update-foto.dto.js';
 
 @Controller('fotos')
+@ApiTags('fotos')
 export class FotosController {
   constructor(private readonly fotosService: FotosService) {}
 
@@ -35,6 +37,7 @@ export class FotosController {
     return this.fotosService.findOne(id);
   }
 
+  @ApiBearerAuth()
   @Post()
   create(
     @Body() datos: CreateFotoDto,
@@ -43,6 +46,7 @@ export class FotosController {
     return this.fotosService.create(datos, usuario.sub);
   }
 
+  @ApiBearerAuth()
   @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,
@@ -53,6 +57,7 @@ export class FotosController {
   }
 
   @Roles(Rol.ADMIN)
+  @ApiBearerAuth()
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(@Param('id', ParseIntPipe) id: number) {
