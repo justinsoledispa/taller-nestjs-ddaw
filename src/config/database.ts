@@ -8,6 +8,7 @@ import { Usuario } from '../usuarios/entities/usuario.entity.js';
 
 export function opcionesBD(env: NodeJS.ProcessEnv = process.env): DataSourceOptions {
   const produccion = env.NODE_ENV === 'production';
+  const databaseUrl = env.NODE_ENV === 'test' ? undefined : env.DATABASE_URL?.trim();
   const entidades =
     env.NODE_ENV === 'test'
       ? [Album, Foto, Etiqueta, Usuario]
@@ -23,10 +24,14 @@ export function opcionesBD(env: NodeJS.ProcessEnv = process.env): DataSourceOpti
     migrationsRun: produccion,
   };
 
-  if (env.NODE_ENV !== 'test' && env.DATABASE_URL) {
+  if (produccion && !databaseUrl) {
+    throw new Error('DATABASE_URL es obligatoria cuando NODE_ENV=production');
+  }
+
+  if (databaseUrl) {
     return {
       ...base,
-      url: env.DATABASE_URL,
+      url: databaseUrl,
       ssl: { rejectUnauthorized: false },
     };
   }
